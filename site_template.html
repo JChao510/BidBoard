@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bidboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E8EDF1; --sheet:#F7F9FB; --ink:#14233C; --ink2:#4A5B74; --rule:#8CA0B8; --rule2:#C9D3DE;
+  --board:#10203A; --flap:#1B2E4D; --flapink:#F3EFE3; --stamp:#C2362B; --marker:#F1CF55;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Archivo,system-ui,sans-serif;font-stretch:100%;font-size:16px;line-height:1.5}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--marker);outline-offset:2px}
+.shell{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* nav */
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1.5px solid var(--ink)}
+.brand{font-weight:850;font-stretch:125%;font-size:20px;letter-spacing:-.01em;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{width:18px;height:18px;background:var(--ink);display:inline-block;clip-path:polygon(0 0,100% 0,100% 45%,0 45%,0 55%,100% 55%,100% 100%,0 100%)}
+nav .go{font-weight:600;text-decoration:none;border:1.5px solid var(--ink);padding:8px 14px}
+nav .go:hover{background:var(--ink);color:var(--sheet)}
+
+/* hero */
+.hero{padding:64px 0 40px}
+h1{font-weight:850;font-stretch:125%;font-size:clamp(40px,6.4vw,84px);line-height:.98;letter-spacing:-.025em;margin:0;max-width:13ch}
+.lede{font-size:19px;color:var(--ink2);max-width:52ch;margin:22px 0 0}
+.board{margin-top:44px;background:var(--board);padding:18px 18px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px #233a5e}
+.board-head{display:flex;justify-content:space-between;color:#8EA3C2;font-size:13px;padding:0 4px 12px}
+.brow{display:grid;grid-template-columns:1fr 150px 120px;gap:14px;align-items:center;padding:6px 4px;text-decoration:none;border-top:1px solid #1f3457}
+.brow:hover .cells{filter:brightness(1.25)}
+.cells{display:flex;gap:3px;overflow:hidden}
+.cell{flex:0 0 auto;width:.92em;height:1.45em;display:grid;place-items:center;background:var(--flap);color:var(--flapink);font-stretch:70%;font-weight:700;font-size:clamp(13px,1.5vw,19px);border-radius:2px;position:relative;text-transform:uppercase}
+.cell::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#0a1628}
+.brow .when .cell{color:var(--marker)}
+.brow .when.hot .cell{color:#ff8a7a}
+.board-foot{color:#8EA3C2;font-size:13px;padding:10px 4px 4px}
+.tally{font-size:clamp(19px,2.2vw,26px);line-height:1.45;max-width:44ch;margin:44px 0 0;font-weight:400}
+.tally b{font-weight:850;font-stretch:125%;background:linear-gradient(transparent 62%,var(--marker) 62%)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);margin:56px 0 0}
+.step{padding:26px 24px 30px;border-left:1px solid var(--rule)}
+.step:first-child{border-left:0;padding-left:0}
+.step .k{font-weight:850;font-stretch:125%;font-size:15px;color:var(--rule)}
+.step h3{font-weight:800;font-stretch:112%;font-size:21px;margin:6px 0 8px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--ink2);max-width:34ch}
+
+/* app */
+#browse{padding:64px 0 30px}
+#browse h2{font-weight:850;font-stretch:125%;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.02em;margin:0 0 6px}
+#browse .sub{color:var(--ink2);margin:0 0 22px}
+.form{background:var(--sheet);border:1.5px solid var(--ink)}
+.fields{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr .8fr 1fr;border-bottom:1.5px solid var(--ink)}
+.field{border-left:1px solid var(--rule);padding:6px 10px 8px;display:flex;flex-direction:column}
+.field:first-child{border-left:0}
+.field label{font-size:11.5px;color:var(--ink2)}
+.field input,.field select{font:inherit;font-size:15px;border:0;background:transparent;padding:2px 0;color:var(--ink);width:100%}
+.app{display:grid;grid-template-columns:270px 1fr}
+aside{border-right:1px solid var(--rule);padding:10px 0;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.cat{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:7px 16px;border:0;background:none;cursor:pointer;color:var(--ink)}
+.cat:hover{background:#E4EAF0}
+.cat .n{color:var(--ink2);font-variant-numeric:tabular-nums}
+.cat.on{background:var(--ink);color:var(--sheet)}
+.cat.on .n{color:#AFC0D6}
+.cat.pick{font-weight:700}
+.cat.pick .n{background:var(--marker);color:var(--ink);padding:0 7px;border-radius:9px}
+.sep{height:1px;background:var(--rule2);margin:8px 16px}
+main{min-width:0}
+.count{font-size:13.5px;color:var(--ink2);padding:12px 20px;border-bottom:1px solid var(--rule2);margin:0}
+.item{display:grid;grid-template-columns:1fr auto;gap:6px 20px;padding:16px 20px;border-bottom:1px solid var(--rule2)}
+.item.isPick{box-shadow:inset 5px 0 0 var(--marker)}
+.item .t{font-weight:700;font-size:16.5px;line-height:1.3;text-decoration:none}
+.item .t:hover{text-decoration:underline;text-decoration-thickness:1.5px}
+.item .ag{grid-column:1;color:var(--ink2);font-size:13.5px}
+.item dl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 22px;margin:6px 0 0;font-size:13.5px}
+.item dt{display:inline;color:var(--ink2)}
+.item dd{display:inline;margin:0 0 0 5px;font-weight:600}
+.stamp{grid-row:1/3;grid-column:2;align-self:start;font-weight:850;font-stretch:80%;font-size:13px;color:var(--ink2);border:2px solid currentColor;padding:3px 8px;border-radius:3px;transform:rotate(-3deg);white-space:nowrap}
+.stamp.hot{color:var(--stamp)}
+.more{display:block;margin:18px auto;font:inherit;font-weight:600;padding:9px 18px;border:1.5px solid var(--ink);background:var(--sheet);cursor:pointer}
+.more:hover{background:var(--ink);color:var(--sheet)}
+.empty{padding:50px 20px;color:var(--ink2)}
+footer{padding:36px 0 60px;color:var(--ink2);font-size:13.5px;border-top:1.5px solid var(--ink);margin-top:50px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media(max-width:900px){
+  .fields{grid-template-columns:1fr 1fr}
+  .field{border-top:1px solid var(--rule)}
+  .field:nth-child(odd){border-left:0}
+  .field:first-child{grid-column:1/-1;border-top:0}
+  .app{grid-template-columns:1fr}
+  aside{position:static;max-height:240px;border-right:0;border-bottom:1px solid var(--rule)}
+  .steps{grid-template-columns:1fr}
+  .step{border-left:0;border-top:1px solid var(--rule);padding-left:0}
+  .step:first-child{border-top:0}
+  .brow{grid-template-columns:1fr 92px}
+  .brow .agency{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav>
+    <a class="brand" href="#"><i></i><span id="brand">Bidboard</span></a>
+    <a class="go" href="#browse">Browse listings</a>
+  </nav>
+
+  <section class="hero">
+    <h1 id="tagline">Every new federal contract, sorted by the work you do.</h1>
+    <p class="lede">Each morning Bidboard reads everything posted to SAM.gov the day before, throws out what you can't bid on, and files the rest by trade. You open one page instead of scrolling thousands.</p>
+
+    <div class="board" aria-label="Next deadlines">
+      <div class="board-head"><span id="boardTitle">Next deadlines in your picks</span><span>Closes</span></div>
+      <div id="boardRows"></div>
+      <div class="board-foot" id="boardFoot"></div>
+    </div>
+
+    <p class="tally" id="tally"></p>
+
+    <div class="steps">
+      <div class="step"><div class="k">1</div><h3>Pulls the day's postings</h3><p>Every solicitation, presolicitation and sources-sought notice from SAM.gov's public feed, automatically at 6 a.m.</p></div>
+      <div class="step"><div class="k">2</div><h3>Drops the dead ends</h3><p>Award notices, justifications and surplus sales go. Expired deadlines disappear on their own.</p></div>
+      <div class="step"><div class="k">3</div><h3>Files it by trade</h3><p>Construction, machining, IT, engineering and thirty more, with your own keywords starred at the top.</p></div>
+    </div>
+  </section>
+
+  <section id="browse">
+    <h2>Open listings</h2>
+    <p class="sub" id="updated"></p>
+    <div class="form">
+      <div class="fields">
+        <div class="field"><label for="q">Search</label><input id="q" placeholder="Title, agency, NAICS, solicitation number"></div>
+        <div class="field"><label for="day">Posted</label><select id="day"></select></div>
+        <div class="field"><label for="type">Notice type</label><select id="type"><option value="">Any</option></select></div>
+        <div class="field"><label for="sa">Set-aside</label><select id="sa"><option value="">Any</option></select></div>
+        <div class="field"><label for="st">State</label><select id="st"><option value="">Any</option></select></div>
+        <div class="field"><label for="sort">Sort by</label><select id="sort"><option value="due">Closing soonest</option><option value="new">Newest posted</option><option value="title">Title A to Z</option></select></div>
+      </div>
+      <div class="app">
+        <aside id="cats" aria-label="Categories"></aside>
+        <main><p class="count" id="count"></p><div id="list"></div><button class="more" id="more">Show 60 more</button></main>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Listings come from the public SAM.gov Opportunities API and refresh daily. Always confirm details on SAM.gov before bidding.</span>
+    <span>Not affiliated with SAM.gov, GSA or the U.S. government.</span>
+  </footer>
+</div>
+
+<script>
+const DATA = /*__DATA__*/{"generated":"","items":[]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today = new Date(); today.setHours(0,0,0,0);
+const daysLeft = i => i.deadline ? Math.round((new Date(i.deadline.slice(0,10)) - today) / 864e5) : null;
+const items = DATA.items.filter(i => { const d = daysLeft(i); return d === null || d >= 0; });
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* branding */
+if (DATA.brand) { $("brand").textContent = DATA.brand; document.title = DATA.brand; document.querySelector(".lede").textContent = document.querySelector(".lede").textContent.replace("Bidboard", DATA.brand); }
+if (DATA.tagline) $("tagline").textContent = DATA.tagline;
+
+/* tally sentence, real numbers only */
+const latest = DATA.latest_day, latestItems = items.filter(i => i.day === latest);
+const week = items.filter(i => { const d = daysLeft(i); return d !== null && d <= 7; }).length;
+const picks = items.filter(i => i.pick).length;
+const fmt = n => n.toLocaleString();
+if (latest) {
+  $("tally").innerHTML = `On ${new Date(latest + "T12:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}, agencies posted <b>${fmt(DATA.latest_total || latestItems.length)}</b> notices. <b>${fmt(latestItems.length)}</b> of them are biddable. Right now <b>${fmt(items.length)}</b> are open, and <b>${fmt(week)}</b> close within a week.`;
+}
+
+/* split-flap board */
+const usePicks = items.some(i => i.pick);
+if (!usePicks) $("boardTitle").textContent = "Next deadlines";
+const boardItems = (usePicks ? items.filter(i => i.pick) : items).filter(i => i.deadline)
+  .sort((a, z) => a.deadline.localeCompare(z.deadline)).slice(0, 6);
+function titleWidth() {
+  const probe = document.createElement("span"); probe.className = "cell"; probe.textContent = "M";
+  $("boardRows").appendChild(probe); const cw = probe.getBoundingClientRect().width + 3; probe.remove();
+  const full = $("boardRows").getBoundingClientRect().width - 8;
+  const side = window.innerWidth < 900 ? 92 + 14 : 150 + 120 + 28;
+  return Math.max(10, Math.floor((full - side) / cw));
+}
+const W = titleWidth();
+const pad = (s, n) => (s.toUpperCase().replace(/[^A-Z0-9 &\-\/\.]/g, "") + " ".repeat(n)).slice(0, n);
+const whenText = i => { const d = daysLeft(i); return d === 0 ? "TODAY" : d === 1 ? "TMRW" : `${d} DAYS`; };
+const shortAgency = a => (a.split(".").pop() || a).replace(/^DEPT OF (THE )?/i, "");
+const CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+function cells(text, cls) { return `<span class="cells ${cls||""}">` + [...text].map(c => `<span class="cell" data-c="${c}">${reduce ? c : CH[Math.random()*36|0]}</span>`).join("") + `</span>`; }
+$("boardRows").innerHTML = boardItems.length ? boardItems.map(i =>
+  `<a class="brow" href="${esc(i.link)}" target="_blank" rel="noopener" title="${esc(i.title)}">
+     ${cells(pad(i.title, W))}
+     ${cells(pad(shortAgency(i.agency), 8), "agency")}
+     ${cells(pad(whenText(i), 7), "when" + (daysLeft(i) <= 3 ? " hot" : ""))}
+   </a>`).join("") : `<div class="board-foot">No open deadlines yet. Check back after the next morning run.</div>`;
+$("boardFoot").textContent = boardItems.length ? "Click any row to open it on SAM.gov." : "";
+if (!reduce) {
+  document.querySelectorAll(".brow").forEach((row, r) => {
+    row.querySelectorAll(".cell").forEach((el, k) => {
+      const target = el.dataset.c; let n = 0; const stop = 8 + r * 3 + (k % 12);
+      const t = setInterval(() => {
+        if (++n >= stop || target === " " && n > 3) { el.textContent = target; clearInterval(t); }
+        else el.textContent = CH[Math.random()*36|0];
+      }, 55);
+    });
+  });
+}
+
+/* browser */
+let cat = usePicks ? "__pick" : "", shown = 60;
+$("updated").textContent = `${fmt(items.length)} open listings from the last ${DATA.site_days || 14} days. Updated ${DATA.generated}.`;
+const days = [...new Set(items.map(i => i.day))].sort().reverse();
+$("day").innerHTML = `<option value="">Any day</option>` + days.map(d => `<option value="${d}">${d}</option>`).join("");
+const fill = (id, key) => [...new Set(items.map(i => i[key]).filter(v => v && v !== "None"))].sort()
+  .forEach(v => $(id).insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`));
+fill("type","type"); fill("sa","set_aside"); fill("st","state");
+
+function base() {
+  const q = $("q").value.trim().toLowerCase(), d = $("day").value, t = $("type").value, sa = $("sa").value, st = $("st").value;
+  return items.filter(i => (!d || i.day === d) && (!t || i.type === t) && (!sa || i.set_aside === sa) && (!st || i.state === st) &&
+    (!q || [i.title,i.agency,i.naics,i.solicitation,i.category,i.place].join(" ").toLowerCase().includes(q)));
+}
+function render() {
+  const b = base(), counts = {};
+  b.forEach(i => counts[i.category] = (counts[i.category] || 0) + 1);
+  $("cats").innerHTML =
+    (DATA.has_picks ? `<button class="cat pick ${cat==="__pick"?"on":""}" data-c="__pick"><span>Your picks</span><span class="n">${b.filter(i => i.pick).length}</span></button>` : "") +
+    `<button class="cat ${cat===""?"on":""}" data-c=""><span>Everything</span><span class="n">${b.length}</span></button><div class="sep"></div>` +
+    Object.entries(counts).sort((a, z) => z[1] - a[1]).map(([c, n]) =>
+      `<button class="cat ${cat===c?"on":""}" data-c="${esc(c)}"><span>${esc(c)}</span><span class="n">${n}</span></button>`).join("");
+  let list = cat === "__pick" ? b.filter(i => i.pick) : cat ? b.filter(i => i.category === cat) : b;
+  const s = $("sort").value;
+  list.sort(s === "due" ? (a, z) => (a.deadline || "9999").localeCompare(z.deadline || "9999")
+          : s === "new" ? (a, z) => (z.posted || "").localeCompare(a.posted || "")
+          : (a, z) => a.title.localeCompare(z.title));
+  $("count").textContent = `${fmt(list.length)} listing${list.length === 1 ? "" : "s"}`;
+  $("list").innerHTML = list.length ? list.slice(0, shown).map(i => {
+    const d = daysLeft(i);
+    const due = d === null ? "No deadline" : d === 0 ? "Closes today" : d === 1 ? "Closes tomorrow" : `Closes in ${d} days`;
+    const meta = [["Type", i.type], ["Trade", i.category], ["Set-aside", i.set_aside !== "None" ? i.set_aside : ""],
+      ["Where", i.place], ["NAICS", i.naics], ["Value", i.value !== "Not listed" ? i.value : ""], ["Contact", i.contact]]
+      .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+    return `<article class="item ${i.pick ? "isPick" : ""}">
+      <a class="t" href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a>
+      <span class="stamp ${d !== null && d <= 7 ? "hot" : ""}" title="${esc(i.deadline)}">${due}</span>
+      <div class="ag">${esc(i.agency.replace(/\./g, " / "))}</div>
+      <dl>${meta}</dl></article>`;
+  }).join("") : `<div class="empty">Nothing matches these filters. Clear the search or pick another trade.</div>`;
+  $("more").style.display = list.length > shown ? "block" : "none";
+}
+$("cats").addEventListener("click", e => { const btn = e.target.closest(".cat"); if (!btn) return; cat = btn.dataset.c; shown = 60; render(); });
+["q","day","type","sa","st","sort"].forEach(id => $(id).addEventListener("input", () => { shown = 60; render(); }));
+$("more").onclick = () => { shown += 60; render(); };
+render();
+</script>
+</body>
+</html>

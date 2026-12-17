@@ -1,0 +1,38 @@
+{
+  "min_value": 5000,
+  "keep_types": [
+    "Solicitation",
+    "Combined Synopsis/Solicitation",
+    "Presolicitation",
+    "Sources Sought",
+    "Special Notice"
+  ],
+  "pick_keywords": [
+    "robot",
+    "automation",
+    "automated",
+    "thermal spray",
+    "coating",
+    "weld",
+    "cnc",
+    "plc",
+    "machining",
+    "actuator",
+    "conveyor"
+  ],
+  "pick_naics_prefixes": [
+    "333",
+    "541330",
+    "5417"
+  ],
+  "naics_prefixes": [],
+  "keywords": [],
+  "exclude_keywords": [],
+  "states": [],
+  "set_asides": [],
+  "site_days": 14,
+  "site_url": "",
+  "output_dir": "digests",
+  "brand_name": "Bidboard",
+  "tagline": "Every new federal contract, sorted by the work you do."
+}
