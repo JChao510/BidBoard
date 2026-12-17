@@ -1,6 +1,6 @@
 # SAM.gov Daily Opportunity Bot
 
-Every morning it pulls everything posted on SAM.gov the day before, drops stuff you can't bid on (award notices, justifications, surplus sales), cuts anything with a listed value under $5k, and gives you an HTML digest + CSV. It can also email you or post to Discord.
+Every morning BidBoard pulls everything posted on SAM.gov the day before, drops stuff you can't bid on (award notices, justifications, surplus sales), cuts anything with a listed value under $5k, and gives you an HTML digest + CSV. It can also email you or post to Discord.
 
 ## 1. Get a SAM.gov API key (free)
 1. Make an account at sam.gov and sign in.
