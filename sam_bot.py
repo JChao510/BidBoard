@@ -80,6 +80,41 @@ CATEGORIES = {
 }
 
 
+_GEO = None
+
+
+def geo_index():
+    """zip -> (lat, lon) and (CITY, ST) -> (lat, lon), from the bundled zipcodes package."""
+    global _GEO
+    if _GEO is None:
+        try:
+            import zipcodes
+            zips, cities = {}, {}
+            for z in zipcodes.list_all():
+                try:
+                    ll = (round(float(z["lat"]), 3), round(float(z["long"]), 3))
+                except (TypeError, ValueError):
+                    continue
+                zips[z["zip_code"]] = ll
+                cities.setdefault((z["city"].upper(), z["state"]), ll)
+            _GEO = (zips, cities)
+        except ImportError:
+            print("zipcodes not installed; distance search disabled (pip install zipcodes)")
+            _GEO = ({}, {})
+    return _GEO
+
+
+def locate(r):
+    pop = r.get("placeOfPerformance") or {}
+    zips, cities = geo_index()
+    z = str(pop.get("zip") or "")[:5]
+    if z in zips:
+        return zips[z]
+    city = pop.get("city") or {}
+    name = (city.get("name") if isinstance(city, dict) else "") or ""
+    return cities.get((name.upper(), state_of(r)))
+
+
 def categorize(naics):
     naics = str(naics or "")
     for n in range(len(naics), 1, -1):
@@ -203,6 +238,7 @@ def simplify(r):
         "naics": r.get("naicsCode") or "",
         "category": categorize(r.get("naicsCode")),
         "state": state_of(r),
+        "geo": locate(r),
         "set_aside": r.get("typeOfSetAsideDescription") or "None",
         "place": ", ".join(x for x in [city, state_of(r)] if x),
         "value": f"${amt:,.0f}" if amt is not None else "Not listed",

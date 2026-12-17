@@ -56,7 +56,15 @@ h1{font-weight:850;font-stretch:125%;font-size:clamp(40px,6.4vw,84px);line-heigh
 #browse h2{font-weight:850;font-stretch:125%;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.02em;margin:0 0 6px}
 #browse .sub{color:var(--ink2);margin:0 0 22px}
 .form{background:var(--sheet);border:1.5px solid var(--ink)}
-.fields{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr .8fr 1fr;border-bottom:1.5px solid var(--ink)}
+.fields{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr 1fr;border-bottom:1.5px solid var(--ink)}
+.fields.loc{grid-template-columns:1.6fr .7fr 1.1fr;border-bottom:1px solid var(--rule)}
+.near-row{display:flex;gap:8px;align-items:center}
+.near-row input{flex:1}
+.linkbtn{font:inherit;font-size:13px;font-weight:600;background:none;border:0;padding:2px 0;color:var(--ink);text-decoration:underline;cursor:pointer;white-space:nowrap}
+.hint{font-size:12px;color:var(--ink2);min-height:16px}
+.hint.err{color:var(--stamp)}
+.field .chk{display:flex;flex-direction:row;margin-top:6px;align-items:center;gap:8px;font-size:14px}
+.field .chk input{width:auto;margin:0}
 .field{border-left:1px solid var(--rule);padding:6px 10px 8px;display:flex;flex-direction:column}
 .field:first-child{border-left:0}
 .field label{font-size:11.5px;color:var(--ink2)}
@@ -89,7 +97,7 @@ main{min-width:0}
 footer{padding:36px 0 60px;color:var(--ink2);font-size:13.5px;border-top:1.5px solid var(--ink);margin-top:50px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 @media(max-width:900px){
-  .fields{grid-template-columns:1fr 1fr}
+  .fields,.fields.loc{grid-template-columns:1fr 1fr}
   .field{border-top:1px solid var(--rule)}
   .field:nth-child(odd){border-left:0}
   .field:first-child{grid-column:1/-1;border-top:0}
@@ -134,13 +142,20 @@ footer{padding:36px 0 60px;color:var(--ink2);font-size:13.5px;border-top:1.5px s
     <h2>Open listings</h2>
     <p class="sub" id="updated"></p>
     <div class="form">
+      <div class="fields loc">
+        <div class="field"><label for="near">Near a city or ZIP</label>
+          <div class="near-row"><input id="near" placeholder="Tempe, AZ or 85281" autocomplete="off"><button class="linkbtn" id="me" type="button">Use my location</button></div>
+          <span class="hint" id="nearHint"></span></div>
+        <div class="field"><label for="radius">Within</label><select id="radius"><option value="10">10 miles</option><option value="25">25 miles</option><option value="50" selected>50 miles</option><option value="100">100 miles</option><option value="250">250 miles</option></select></div>
+        <div class="field"><label for="st">State</label><select id="st"><option value="">Any state</option></select>
+          <label class="chk"><input type="checkbox" id="noloc"> Include listings with no location</label></div>
+      </div>
       <div class="fields">
         <div class="field"><label for="q">Search</label><input id="q" placeholder="Title, agency, NAICS, solicitation number"></div>
         <div class="field"><label for="day">Posted</label><select id="day"></select></div>
         <div class="field"><label for="type">Notice type</label><select id="type"><option value="">Any</option></select></div>
         <div class="field"><label for="sa">Set-aside</label><select id="sa"><option value="">Any</option></select></div>
-        <div class="field"><label for="st">State</label><select id="st"><option value="">Any</option></select></div>
-        <div class="field"><label for="sort">Sort by</label><select id="sort"><option value="due">Closing soonest</option><option value="new">Newest posted</option><option value="title">Title A to Z</option></select></div>
+        <div class="field"><label for="sort">Sort by</label><select id="sort"><option value="due">Closing soonest</option><option value="new">Newest posted</option><option value="title">Title A to Z</option><option value="dist">Closest first</option></select></div>
       </div>
       <div class="app">
         <aside id="cats" aria-label="Categories"></aside>
@@ -223,10 +238,66 @@ const fill = (id, key) => [...new Set(items.map(i => i[key]).filter(v => v && v 
   .forEach(v => $(id).insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`));
 fill("type","type"); fill("sa","set_aside"); fill("st","state");
 
+/* location */
+let here = null; // {lat, lon, label}
+const miles = (a, b) => {
+  const R = 3958.8, r = x => x * Math.PI / 180;
+  const dLat = r(b[0] - a[0]), dLon = r(b[1] - a[1]);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+                set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+function setHere(h, msg, err) {
+  here = h; $("nearHint").textContent = msg || ""; $("nearHint").classList.toggle("err", !!err);
+  if (h && $("sort").value === "due") $("sort").value = "dist";
+  if (!h && $("sort").value === "dist") $("sort").value = "due";
+  shown = 60; render();
+}
+async function geocode(text) {
+  const key = "geo:" + text.toLowerCase();
+  const cached = store.get(key); if (cached) return cached;
+  const local = items.find(i => i.geo && i.place && i.place.toLowerCase().startsWith(text.toLowerCase().split(",")[0]));
+  if (local) return { lat: local.geo[0], lon: local.geo[1], label: local.place };
+  const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(text);
+  const res = await fetch(url, { headers: { "Accept": "application/json" } });
+  const js = await res.json();
+  if (!js.length) return null;
+  const out = { lat: +js[0].lat, lon: +js[0].lon, label: js[0].display_name.split(",").slice(0, 3).join(",") };
+  store.set(key, out); return out;
+}
+let geoTimer;
+$("near").addEventListener("input", () => {
+  clearTimeout(geoTimer);
+  const text = $("near").value.trim();
+  if (!text) { setHere(null); return; }
+  $("nearHint").textContent = "Looking up " + text + "...";
+  geoTimer = setTimeout(async () => {
+    try {
+      const g = await geocode(text);
+      if ($("near").value.trim() !== text) return;
+      g ? setHere([g.lat, g.lon], "Showing work near " + g.label) : setHere(null, "Couldn't find " + text + ". Try a city and state, or a ZIP.", true);
+    } catch { setHere(null, "Location lookup failed. Check your connection and try again.", true); }
+  }, 700);
+});
+$("me").onclick = () => {
+  if (!navigator.geolocation) { $("nearHint").textContent = "This browser can't share your location."; return; }
+  $("nearHint").textContent = "Getting your location...";
+  navigator.geolocation.getCurrentPosition(
+    p => { $("near").value = "My location"; setHere([p.coords.latitude, p.coords.longitude], "Showing work near you"); },
+    () => setHere(null, "Location permission was blocked. Type a city or ZIP instead.", true));
+};
+const distOf = i => here && i.geo ? miles(here, i.geo) : null;
+
 function base() {
   const q = $("q").value.trim().toLowerCase(), d = $("day").value, t = $("type").value, sa = $("sa").value, st = $("st").value;
-  return items.filter(i => (!d || i.day === d) && (!t || i.type === t) && (!sa || i.set_aside === sa) && (!st || i.state === st) &&
-    (!q || [i.title,i.agency,i.naics,i.solicitation,i.category,i.place].join(" ").toLowerCase().includes(q)));
+  const rad = +$("radius").value, noloc = $("noloc").checked;
+  return items.filter(i => {
+    if (d && i.day !== d || t && i.type !== t || sa && i.set_aside !== sa) return false;
+    if (st && i.state !== st && !(noloc && !i.state)) return false;
+    if (here) { const m = distOf(i); if (m === null ? !noloc : m > rad) return false; }
+    return !q || [i.title,i.agency,i.naics,i.solicitation,i.category,i.place].join(" ").toLowerCase().includes(q);
+  });
 }
 function render() {
   const b = base(), counts = {};
@@ -240,13 +311,14 @@ function render() {
   const s = $("sort").value;
   list.sort(s === "due" ? (a, z) => (a.deadline || "9999").localeCompare(z.deadline || "9999")
           : s === "new" ? (a, z) => (z.posted || "").localeCompare(a.posted || "")
+          : s === "dist" ? (a, z) => (distOf(a) ?? 1e9) - (distOf(z) ?? 1e9)
           : (a, z) => a.title.localeCompare(z.title));
   $("count").textContent = `${fmt(list.length)} listing${list.length === 1 ? "" : "s"}`;
   $("list").innerHTML = list.length ? list.slice(0, shown).map(i => {
     const d = daysLeft(i);
     const due = d === null ? "No deadline" : d === 0 ? "Closes today" : d === 1 ? "Closes tomorrow" : `Closes in ${d} days`;
     const meta = [["Type", i.type], ["Trade", i.category], ["Set-aside", i.set_aside !== "None" ? i.set_aside : ""],
-      ["Where", i.place], ["NAICS", i.naics], ["Value", i.value !== "Not listed" ? i.value : ""], ["Contact", i.contact]]
+      ["Where", i.place], ["Distance", distOf(i) !== null ? Math.round(distOf(i)) + " mi away" : ""], ["NAICS", i.naics], ["Value", i.value !== "Not listed" ? i.value : ""], ["Contact", i.contact]]
       .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
     return `<article class="item ${i.pick ? "isPick" : ""}">
       <a class="t" href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a>
@@ -257,7 +329,7 @@ function render() {
   $("more").style.display = list.length > shown ? "block" : "none";
 }
 $("cats").addEventListener("click", e => { const btn = e.target.closest(".cat"); if (!btn) return; cat = btn.dataset.c; shown = 60; render(); });
-["q","day","type","sa","st","sort"].forEach(id => $(id).addEventListener("input", () => { shown = 60; render(); }));
+["q","day","type","sa","st","sort","radius","noloc"].forEach(id => $(id).addEventListener("input", () => { shown = 60; render(); }));
 $("more").onclick = () => { shown += 60; render(); };
 render();
 </script>
