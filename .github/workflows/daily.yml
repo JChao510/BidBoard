@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install location data
+        run: pip install zipcodes
       - name: Run bot
         env:
           SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
